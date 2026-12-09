@@ -50,3 +50,11 @@ Lưu ý: thông tin trong ảnh sẽ mất nếu ảnh đã gửi qua Zalo, Mess
 **Thêm công thức mới:** mở `app/app.js`, tìm phần `CÔNG THỨC (PRESET)` và thêm một mục theo mẫu có sẵn.
 
 Đây là trang và app cá nhân, không liên kết với Fujifilm.
+
+## Giấy phép
+Mã nguồn phát hành theo [giấy phép MIT](LICENSE): bạn được tự do dùng, sao chép, sửa và chia sẻ,
+kể cả cho mục đích thương mại, miễn là giữ lại thông báo bản quyền và giấy phép. Phần mềm được cung cấp
+"nguyên trạng", không kèm bảo đảm.
+
+Fujifilm, Fuji và tên các giả lập phim (Classic Chrome, Velvia, Acros…) là nhãn hiệu của FUJIFILM Corporation.
+Dự án này là dự án cá nhân, không liên kết và không được Fujifilm bảo trợ.
