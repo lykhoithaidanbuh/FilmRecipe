@@ -1,6 +1,6 @@
 {
-  "name": "FujiRecipe",
-  "short_name": "FujiRecipe",
+  "name": "FilmRecipe",
+  "short_name": "FilmRecipe",
   "description": "Chỉnh màu ảnh kiểu phim ngay trên máy của bạn.",
   "start_url": "./",
   "scope": "./",

@@ -1,4 +1,4 @@
-// FujiRecipe: chỉnh màu ảnh kiểu phim, xử lý hoàn toàn trên máy.
+// FilmRecipe: chỉnh màu ảnh kiểu phim, xử lý hoàn toàn trên máy.
 
 // ===== CÔNG THỨC (PRESET) =====
 // Mỗi công thức là một bộ thông số. Có thể thêm công thức mới ở đây.
@@ -256,7 +256,7 @@ function compose(srcCanvas, original, plain = false) {
   octx.fillStyle = "#8b857c";
   octx.font = `500 ${Math.round(pad * 0.55)}px -apple-system, "Segoe UI", sans-serif`;
   octx.textBaseline = "middle";
-  octx.fillText(`FujiRecipe · ${PRESETS[state.preset].name}`, pad, h + pad + bottom / 2);
+  octx.fillText(`FilmRecipe · ${PRESETS[state.preset].name}`, pad, h + pad + bottom / 2);
   return out;
 }
 
@@ -466,7 +466,7 @@ async function save() {
     const result = state.frame.enabled ? frameCanvas(full, FRAME_EXPORT_WIDTH) : compose(full, false);
     const blob = await new Promise((r) => result.toBlob(r, "image/jpeg", 0.92));
     const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
-    const name = `FujiRecipe_${stamp}.jpg`;
+    const name = `FilmRecipe_${stamp}.jpg`;
     const file = new File([blob], name, { type: "image/jpeg" });
 
     if (navigator.canShare && navigator.canShare({ files: [file] })) {

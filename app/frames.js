@@ -230,7 +230,7 @@
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.textBaseline = "alphabetic";
-    ctx.fillText("FujiRecipe", x, y);
+    ctx.fillText("FilmRecipe", x, y);
     ctx.restore();
   }
 
@@ -520,7 +520,7 @@
         ctx.textAlign = "center";
         ctx.fillStyle = "#ffffff";
         ctx.font = font(800, 17 * u);
-        ctx.fillText("FUJI", cx, cy - 2 * u);
+        ctx.fillText("FILM", cx, cy - 2 * u);
         ctx.font = font(600, 13 * u);
         ctx.fillStyle = "#e8913a";
         ctx.fillText("RECIPE", cx, cy + 16 * u);
@@ -624,7 +624,7 @@
       ctx.textAlign = "right";
       ctx.font = font(800, 24 * u);
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("FUJI", W - m, y + 32 * u);
+      ctx.fillText("FILM", W - m, y + 32 * u);
       ctx.fillStyle = "#e8913a";
       ctx.fillText("RECIPE", W - m, y + 60 * u);
     }
@@ -823,7 +823,7 @@
     ctx.font = font(700, 15 * u, MONO);
     ctx.fillStyle = orange;
     ctx.textAlign = "left";
-    const edgeTop = ["FUJIRECIPE", film && film.toUpperCase(), dr && dr.value, iso && `ISO ${iso}`, ev && ev.replace(/\s*EV$/, "") + " EV"]
+    const edgeTop = ["FILMRECIPE", film && film.toUpperCase(), dr && dr.value, iso && `ISO ${iso}`, ev && ev.replace(/\s*EV$/, "") + " EV"]
       .filter(Boolean).join("  ▸  ");
     ctx.fillText(fitLine(ctx, edgeTop, W - sideM * 2), sideM, top + holesH + edgeH * 0.68);
     const edgeY = box.y + box.h + edgeH * 0.68;
