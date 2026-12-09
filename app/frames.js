@@ -130,6 +130,13 @@
     return info.camera.replace(/^fujifilm\s*/i, "").trim() || info.camera;
   }
 
+  // Tên máy đầy đủ cho tiêu đề lớn: "FUJIFILM X-T5" → "Fujifilm X-T5"
+  function cameraName(info) {
+    if (!info || !info.camera) return null;
+    const model = cameraModel(info);
+    return /^fujifilm/i.test(info.camera) && model !== info.camera ? `Fujifilm ${model}` : info.camera;
+  }
+
   function dateText(info) {
     const d = info && info.dateObj;
     if (!d) return null;
@@ -170,6 +177,7 @@
     const t = opts.text || {};
     return {
       title: String(t.title || "").trim(),
+      recipe: String(t.recipe || "").trim(),
       location: String(t.location || "").trim(),
       hashtags: String(t.hashtags || "").trim(),
     };
@@ -272,11 +280,14 @@
     const probe = makeCanvas(1, 1).getContext("2d");
     probe.font = font(600, 34 * u);
     const titleLines = wrapText(probe, t.title, maxW, 2);
+    probe.font = font(600, 26 * u);
+    const recipeLine = t.recipe ? fitLine(probe, `“${t.recipe}”`, maxW) : "";
     probe.font = font(400, 22 * u);
     const tagLines = wrapText(probe, t.hashtags, maxW, 2);
 
     const rows = [];
     if (titleLines.length) rows.push({ kind: "title", h: 46 * u * titleLines.length });
+    if (recipeLine) rows.push({ kind: "recipe", h: 40 * u });
     if (model || film) rows.push({ kind: "main", h: 40 * u });
     if (meta) rows.push({ kind: "meta", h: 34 * u });
     if (tagLines.length) rows.push({ kind: "tags", h: 32 * u * tagLines.length });
@@ -307,6 +318,10 @@
         ctx.font = font(600, 34 * u);
         ctx.fillStyle = th.ink;
         titleLines.forEach((line, i) => ctx.fillText(line, cx, y + 36 * u + i * 46 * u));
+      } else if (r.kind === "recipe") {
+        ctx.font = font(600, 26 * u);
+        ctx.fillStyle = th.ink;
+        ctx.fillText(recipeLine, cx, y + 30 * u);
       } else if (r.kind === "main") {
         const runs = [];
         if (model) runs.push({ text: model, font: font(800, 26 * u), color: th.ink });
@@ -404,7 +419,7 @@
     const cellH = 58 * u;
     const gridRows = splitRows(list, gridCols);
     const colW = list.length && !stacked ? 250 * u : 0;
-    const hasBar = !!(t.title || t.hashtags || cameraModel(info) || opts.signature);
+    const hasBar = !!(t.recipe || t.title || t.hashtags || cameraModel(info) || opts.signature);
 
     let H;
     const chromeV = m * 2 + (hasBar ? barH + barGap : 0) + p * 2;
@@ -495,9 +510,9 @@
       const iso = exposureValue(info, "ISO");
       const ev = exposureValue(info, "Bù sáng");
       const shot = [iso && `ISO ${iso}`, ev && ev.replace(/\s*EV$/, "") + " EV"].filter(Boolean).join(" · ");
-      const sub = [t.hashtags, t.location].filter(Boolean).join("  ·  ") ||
-        [cameraModel(info), dateText(info), shot].filter(Boolean).join("  ·  ");
-      const mainText = t.title || cameraModel(info) || "";
+      const mainText = t.recipe || t.title || cameraModel(info) || "";
+      const sub = [t.recipe && t.title, t.location, t.hashtags].filter(Boolean).join("  ·  ") ||
+        [mainText !== cameraModel(info) && cameraModel(info), dateText(info), shot].filter(Boolean).join("  ·  ");
       ctx.textAlign = "left";
       if (mainText) {
         ctx.font = font(700, 28 * u);
@@ -589,9 +604,9 @@
     }
     const tilesH = rows.reduce((sum, r) => sum + r.h, 0) + Math.max(0, rows.length - 1) * gap;
 
-    const headerH = 92 * u;
+    const headerH = (t.recipe ? 124 : 92) * u;
     const photoGap = 18 * u;
-    const footer = [t.location, t.hashtags].filter(Boolean).join("  ·  ");
+    const footer = [t.title, t.location, t.hashtags].filter(Boolean).join("  ·  ");
     const footerH = footer ? 40 * u : 0;
     const chrome = m * 2 + headerH + (tilesH ? photoGap + tilesH : 0) + footerH;
     const H = opts.ratio === "original"
@@ -612,14 +627,22 @@
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
     ctx.font = font(800, 40 * u);
-    ctx.fillText(fitLine(ctx, t.title || film || "Film Recipe", W - m * 2 - sigW), m, y + 40 * u);
+    const heading = cameraName(info) || film || "Film Recipe";
+    ctx.fillText(fitLine(ctx, heading, W - m * 2 - sigW), m, y + 40 * u);
+    let subY = y + 72 * u;
+    if (t.recipe) {
+      ctx.font = font(700, 24 * u);
+      ctx.fillStyle = "#f0a35a";
+      ctx.fillText(fitLine(ctx, t.recipe, W - m * 2 - sigW), m, y + 76 * u);
+      subY = y + 106 * u;
+    }
     const iso = exposureValue(info, "ISO");
     const ev = exposureValue(info, "Bù sáng");
-    const subHead = [cameraModel(info), dateText(info), iso && `ISO ${iso}`, ev && ev.replace(/\s*EV$/, "") + " EV"]
-      .filter(Boolean).join(" · ") || "Film Recipe";
+    const subHead = [heading !== cameraName(info) && cameraModel(info), dateText(info), iso && `ISO ${iso}`, ev && ev.replace(/\s*EV$/, "") + " EV"]
+      .filter(Boolean).join(" · ");
     ctx.font = font(400, 19 * u);
     ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
-    ctx.fillText(fitLine(ctx, subHead, W - m * 2 - sigW), m, y + 72 * u);
+    if (subHead) ctx.fillText(fitLine(ctx, subHead, W - m * 2 - sigW), m, subY);
     if (opts.signature) {
       ctx.textAlign = "right";
       ctx.font = font(800, 24 * u);
@@ -678,10 +701,12 @@
     }));
     const flowGap = 16 * u, lineH = 30 * u;
     const flow = layoutAtoms(probe, atoms, innerW, flowGap);
-    const meta = [dateText(info), t.location, t.hashtags].filter(Boolean).join("  ·  ");
+    const meta = [dateText(info), t.title, t.location, t.hashtags].filter(Boolean).join("  ·  ");
+    const heading = cameraName(info) || film || "Film Recipe";
+    const filmLine = heading !== film ? film : null;
 
-    const titleH = 74 * u;
-    const filmH = film || cameraModel(info) ? 62 * u : 0;
+    const titleH = (t.recipe ? 110 : 74) * u;
+    const filmH = filmLine ? 62 * u : 0;
     const flowH = flow.length ? flow.length * lineH + 18 * u : 0;
     const metaH = meta || opts.signature ? 56 * u : 0;
     const panelH = 36 * u + titleH + filmH + flowH + metaH + 24 * u;
@@ -710,7 +735,12 @@
     ctx.textAlign = "left";
     ctx.font = font(800, 38 * u);
     ctx.fillStyle = th.ink;
-    ctx.fillText(fitLine(ctx, t.title || film || cameraModel(info) || "Film Recipe", innerW - dotsW - 30 * u), m, y + 40 * u);
+    ctx.fillText(fitLine(ctx, heading, innerW - dotsW - 30 * u), m, y + 40 * u);
+    if (t.recipe) {
+      ctx.font = font(600, 24 * u);
+      ctx.fillStyle = th.muted;
+      ctx.fillText(fitLine(ctx, t.recipe, innerW - dotsW - 30 * u), m, y + 80 * u);
+    }
     colors.forEach((col, i) => {
       ctx.beginPath();
       ctx.arc(W - m - dotsW + dotR + i * (dotR * 2 + dotGap), y + 26 * u, dotR, 0, Math.PI * 2);
@@ -726,20 +756,10 @@
       ctx.strokeStyle = th.line;
       ctx.lineWidth = 2 * u;
       ctx.beginPath(); ctx.moveTo(m, y); ctx.lineTo(W - m, y); ctx.stroke();
-      ctx.font = font(800, 27 * u);
       ctx.fillStyle = th.ink;
       ctx.textAlign = "left";
-      const modelText = cameraModel(info) || "";
-      ctx.font = font(500, 19 * u);
-      const modelW = modelText ? ctx.measureText(modelText).width : 0;
       ctx.font = font(800, 27 * u);
-      if (film) ctx.fillText(fitLine(ctx, film.toUpperCase(), innerW - modelW - 20 * u), m, y + 42 * u);
-      if (modelText) {
-        ctx.textAlign = "right";
-        ctx.font = font(500, 19 * u);
-        ctx.fillStyle = th.muted;
-        ctx.fillText(modelText, W - m, y + 40 * u);
-      }
+      ctx.fillText(fitLine(ctx, filmLine.toUpperCase(), innerW), m, y + 42 * u);
       y += filmH;
       ctx.beginPath(); ctx.moveTo(m, y); ctx.lineTo(W - m, y); ctx.stroke();
     }
@@ -784,7 +804,7 @@
     // Phần chữ bên dưới dải phim
     const probe = makeCanvas(1, 1).getContext("2d");
     probe.font = font(700, 28 * u);
-    const titleLines = wrapText(probe, t.title, W - m * 2, 1);
+    const titleLines = wrapText(probe, [t.recipe, t.title].filter(Boolean).join("  ·  "), W - m * 2, 1);
     const meta = [dateText(info), t.location, t.hashtags].filter(Boolean).join("  ·  ");
     const cols = 3, rowH = 26 * u;
     const listRows = Math.ceil(listItems.length / cols);
@@ -884,7 +904,7 @@
     TEMPLATES, render, extractPalette,
     // dùng chung cho các mẫu khác
     _util: { makeCanvas, fitContain, drawCover, roundRectPath, drawPhoto, wrapText, fitLine, drawBlurredBackground,
-      filmSim, cameraModel, dateText, exposureValue, recipeItems, shortLabel, textOf, frameHeight, drawSignature,
+      filmSim, cameraModel, cameraName, dateText, exposureValue, recipeItems, shortLabel, textOf, frameHeight, drawSignature,
       drawRunsCentered, font, SANS, MONO, THEMES, RENDERERS, splitRows },
   };
 })();

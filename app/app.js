@@ -78,7 +78,7 @@ const state = {
     template: "minimal",
     ratio: "4:5",
     theme: "light",
-    text: { title: "", location: "", hashtags: "" },
+    text: { recipe: "", title: "", location: "", hashtags: "" },
     signature: true,
   },
 };
@@ -554,7 +554,7 @@ bindSeg(".ratio-btn", "ratio");
 bindSeg(".theme-btn", "theme");
 
 let frameTextTimer = 0;
-[["frame-title", "title"], ["frame-location", "location"], ["frame-hashtags", "hashtags"]].forEach(([id, key]) => {
+[["frame-recipe", "recipe"], ["frame-title", "title"], ["frame-location", "location"], ["frame-hashtags", "hashtags"]].forEach(([id, key]) => {
   $(id).addEventListener("input", (e) => {
     state.frame.text[key] = e.target.value;
     clearTimeout(frameTextTimer);

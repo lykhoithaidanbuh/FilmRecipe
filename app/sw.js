@@ -1,5 +1,5 @@
 // Lưu các tệp của app để mở được cả khi không có mạng.
-const CACHE = "filmrecipe-v5";
+const CACHE = "filmrecipe-v6";
 const FILES = [
   "./",
   "index.html",
