@@ -16,7 +16,7 @@ Trang web cá nhân trưng bày ảnh chụp và công thức màu (giả lập 
 ## Đưa trang lên mạng (GitHub Pages)
 1. Trong repo, vào **Settings** → **Pages**.
 2. Ở **Source**, chọn **Deploy from a branch**, nhánh **main**, thư mục **/ (root)**, rồi bấm **Save**.
-3. Sau 1–2 phút, trang sẽ có ở `https://lykhoithaidanbuh.github.io/Fujifilm/`.
+3. Sau 1–2 phút, trang sẽ có ở `https://lykhoithaidanbuh.github.io/FilmRecipe/`.
 
 ## App FilmRecipe (thư mục `app/`)
 App xem **công thức màu** từ ảnh chụp bằng máy Fujifilm, chạy ngay trong Safari, không cần cài từ App Store.
@@ -45,7 +45,7 @@ Lưu ý: thông tin trong ảnh sẽ mất nếu ảnh đã gửi qua Zalo, Mess
 - Giữ ngón tay trên ảnh để so sánh với ảnh gốc
 - Ảnh được xử lý ngay trên máy, không gửi đi đâu
 
-**Cài lên màn hình chính iPad:** mở `https://lykhoithaidanbuh.github.io/Fujifilm/app/` bằng Safari → nút **Chia sẻ** → **Thêm vào MH chính**.
+**Cài lên màn hình chính iPad:** mở `https://lykhoithaidanbuh.github.io/FilmRecipe/app/` bằng Safari → nút **Chia sẻ** → **Thêm vào MH chính**.
 
 **Thêm công thức mới:** mở `app/app.js`, tìm phần `CÔNG THỨC (PRESET)` và thêm một mục theo mẫu có sẵn.
 
