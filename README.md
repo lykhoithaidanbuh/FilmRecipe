@@ -52,9 +52,17 @@ Lưu ý: thông tin trong ảnh sẽ mất nếu ảnh đã gửi qua Zalo, Mess
 Đây là trang và app cá nhân, không liên kết với Fujifilm.
 
 ## Giấy phép
-Mã nguồn phát hành theo [giấy phép MIT](LICENSE): bạn được tự do dùng, sao chép, sửa và chia sẻ,
-kể cả cho mục đích thương mại, miễn là giữ lại thông báo bản quyền và giấy phép. Phần mềm được cung cấp
-"nguyên trạng", không kèm bảo đảm.
+Mã nguồn phát hành theo [PolyForm Noncommercial 1.0.0](LICENSE) (chỉ dùng phi thương mại):
+- **Được phép:** xem, dùng, sao chép, sửa và chia sẻ mã cho mục đích cá nhân, học tập, sở thích,
+  nghiên cứu, hoặc bởi tổ chức phi lợi nhuận, trường học, cơ quan nhà nước.
+- **Không được phép:** dùng mã (hoặc bản đã sửa) cho mục đích thương mại, ví dụ bán app, đưa vào sản phẩm
+  hay dịch vụ thu tiền, mà không có sự đồng ý riêng của tác giả.
+- Khi chia sẻ lại phải kèm giấy phép này và dòng `Required Notice` ở đầu tệp LICENSE.
+- Phần mềm được cung cấp "nguyên trạng", không kèm bảo đảm.
+
+Muốn dùng cho mục đích thương mại, hãy liên hệ tác giả qua GitHub.
+
+Ảnh do bạn chụp và ảnh bạn tạo bằng app thuộc về bạn, không chịu giấy phép này.
 
 Fujifilm, Fuji và tên các giả lập phim (Classic Chrome, Velvia, Acros…) là nhãn hiệu của FUJIFILM Corporation.
 Dự án này là dự án cá nhân, không liên kết và không được Fujifilm bảo trợ.
