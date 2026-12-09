@@ -1,8 +1,8 @@
-# Khung thông số (FujiReceip) Implementation Plan
+# Khung thông số (FujiRecipe) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Thêm tab "Khung" vào app FujiReceip để ghép ảnh + công thức màu thành ảnh có khung (5 mẫu) để đăng Facebook/Instagram.
+**Goal:** Thêm tab "Khung" vào app FujiRecipe để ghép ảnh + công thức màu thành ảnh có khung (5 mẫu) để đăng Facebook/Instagram.
 
 **Architecture:** Trang tĩnh, JS thuần, không thư viện. `app/frames.js` vẽ khung bằng Canvas 2D và công bố `window.FujiFrames`; `app/app.js` thêm tab, xem trước và lưu. Kiểm thử bằng script Playwright chạy Chromium trên máy chủ tĩnh `python3 -m http.server`.
 
@@ -14,8 +14,8 @@
 - 5 mẫu, id cố định: `minimal`, `side`, `grid`, `palette`, `film` (tên hiển thị: Tối giản, Thẻ bên, Lưới ô, Bảng màu, Cuộn phim).
 - Khổ: `4:5` (mặc định), `1:1`, `9:16`, `original`. Ảnh lưu rộng 2160px, JPEG chất lượng 0.92.
 - Nền `light`/`dark` áp cho `minimal`, `palette`, `film`; `side`, `grid` dùng ảnh làm mờ.
-- Chữ ký "FujiReceip" bật/tắt; không chữ/logo của app khác hay của Fujifilm.
-- Chạy offline trong Safari iOS; thêm `frames.js` vào cache của `sw.js` (tăng tên cache lên `fujireceip-v3`).
+- Chữ ký "FujiRecipe" bật/tắt; không chữ/logo của app khác hay của Fujifilm.
+- Chạy offline trong Safari iOS; thêm `frames.js` vào cache của `sw.js` (tăng tên cache lên `fujirecipe-v4`).
 - Giao diện tiếng Việt; nhãn thông số giữ tiếng Anh như trên máy (Grain Effect, WB…).
 
 ## Review Focus

@@ -1,4 +1,4 @@
-# Khung thông số cho ảnh (FujiReceip) – thiết kế
+# Khung thông số cho ảnh (FujiRecipe) – thiết kế
 
 Đã duyệt: 09/12/2026.
 
@@ -11,7 +11,7 @@ cùng kiểu với các app khung công thức phổ biến, nhưng **thiết k�
 - 5 mẫu khung: Tối giản, Thẻ bên, Lưới ô, Bảng màu, Cuộn phim.
 - Khổ ảnh: 4:5 (mặc định), 1:1, 9:16, theo ảnh gốc.
 - Nền sáng / tối (mẫu 1, 4, 5); mẫu 2, 3 dùng nền ảnh làm mờ.
-- Tự gõ: tiêu đề, địa điểm, hashtag. Bật/tắt chữ ký "FujiReceip".
+- Tự gõ: tiêu đề, địa điểm, hashtag. Bật/tắt chữ ký "FujiRecipe".
 - Ảnh lưu ra rộng 2160px (JPEG), lưu qua bảng Chia sẻ của iPad như hiện nay.
 - Tab mới "Khung" với ảnh xem trước nhỏ của từng mẫu.
 

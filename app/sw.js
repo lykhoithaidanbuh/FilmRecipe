@@ -1,5 +1,5 @@
 // Lưu các tệp của app để mở được cả khi không có mạng.
-const CACHE = "fujireceip-v3";
+const CACHE = "fujirecipe-v4";
 const FILES = [
   "./",
   "index.html",

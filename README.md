@@ -18,7 +18,7 @@ Trang web cá nhân trưng bày ảnh chụp và công thức màu (giả lập 
 2. Ở **Source**, chọn **Deploy from a branch**, nhánh **main**, thư mục **/ (root)**, rồi bấm **Save**.
 3. Sau 1–2 phút, trang sẽ có ở `https://lykhoithaidanbuh.github.io/Fujifilm/`.
 
-## App FujiReceip (thư mục `app/`)
+## App FujiRecipe (thư mục `app/`)
 App xem **công thức màu** từ ảnh chụp bằng máy Fujifilm, chạy ngay trong Safari, không cần cài từ App Store.
 
 **Thông số đọc được từ ảnh** (JPEG từ máy, hoặc RAW `.RAF`):
@@ -33,7 +33,7 @@ App xem **công thức màu** từ ảnh chụp bằng máy Fujifilm, chạy nga
 **Tạo ảnh có khung thông số** (tab **Khung**) để đăng Facebook / Instagram:
 - 5 mẫu: Tối giản, Thẻ bên, Lưới ô, Bảng màu (tự lấy 4 màu chủ đạo của ảnh), Cuộn phim
 - Khổ ảnh: 4:5 (Instagram), 1:1, Story 9:16, hoặc theo ảnh gốc; nền Sáng / Tối
-- Tự gõ tiêu đề, địa điểm, hashtag; bật/tắt chữ ký FujiReceip
+- Tự gõ tiêu đề, địa điểm, hashtag; bật/tắt chữ ký FujiRecipe
 - Ảnh lưu ra rộng 2160px
 
 Lưu ý: thông tin trong ảnh sẽ mất nếu ảnh đã gửi qua Zalo, Messenger, Facebook hoặc bị chụp màn hình. Hãy dùng ảnh gốc chuyển thẳng từ máy.
