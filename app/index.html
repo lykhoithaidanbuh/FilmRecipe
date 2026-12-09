@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>FujiReceip · Chỉnh màu ảnh kiểu phim</title>
+  <meta name="description" content="FujiReceip: app chỉnh màu ảnh kiểu phim, chạy ngay trên iPad và điện thoại.">
+  <meta name="theme-color" content="#141210">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FujiReceip">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="back" href="../" aria-label="Về trang chính">‹</a>
+    <h1>Fuji<span>Receip</span></h1>
+    <button class="btn primary" id="save" disabled>Lưu ảnh</button>
+  </header>
+
+  <main class="layout">
+    <div class="stage" id="stage">
+      <div class="empty" id="empty">
+        <div class="empty-icon" aria-hidden="true"></div>
+        <p class="empty-title">Chọn một tấm ảnh để bắt đầu</p>
+        <p class="empty-sub">Ảnh được xử lý ngay trên máy của bạn, không gửi đi đâu.</p>
+        <div class="empty-actions">
+          <label class="btn primary">Chọn ảnh<input type="file" accept="image/*" id="pick" hidden></label>
+          <label class="btn">Chụp ảnh<input type="file" accept="image/*" capture="environment" id="shoot" hidden></label>
+        </div>
+      </div>
+      <canvas id="view" hidden></canvas>
+      <p class="hint" id="hint" hidden>Giữ ngón tay trên ảnh để xem ảnh gốc</p>
+    </div>
+
+    <section class="panel" id="panel" hidden>
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="presets" role="tab">Công thức</button>
+        <button class="tab-btn" data-tab="adjust" role="tab">Chỉnh</button>
+        <button class="tab-btn" data-tab="effects" role="tab">Hiệu ứng</button>
+      </nav>
+
+      <div class="tab" data-panel="presets">
+        <div class="strip" id="strip"></div>
+        <label class="slider">
+          <span class="slider-head"><span>Độ mạnh</span><output id="strength-out">100</output></span>
+          <input type="range" id="strength" min="0" max="100" value="100">
+        </label>
+      </div>
+
+      <div class="tab" data-panel="adjust" hidden>
+        <div id="sliders"></div>
+        <button class="btn small" id="reset">Đặt lại</button>
+      </div>
+
+      <div class="tab" data-panel="effects" hidden>
+        <label class="toggle">
+          <input type="checkbox" id="fx-date">
+          <span>Dấu ngày tháng</span>
+        </label>
+        <input type="date" id="fx-date-value" class="date-input">
+        <label class="toggle">
+          <input type="checkbox" id="fx-border">
+          <span>Khung viền trắng</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="fx-leak">
+          <span>Vệt sáng phim</span>
+        </label>
+        <div class="change-photo">
+          <label class="btn small">Đổi ảnh khác<input type="file" accept="image/*" id="pick2" hidden></label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <footer class="note">FujiReceip · App cá nhân, không liên kết với Fujifilm.</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
