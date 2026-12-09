@@ -1,10 +1,11 @@
 // Lưu các tệp của app để mở được cả khi không có mạng.
-const CACHE = "fujireceip-v1";
+const CACHE = "fujireceip-v2";
 const FILES = [
   "./",
   "index.html",
   "app.css",
   "app.js",
+  "fuji-exif.js",
   "manifest.json",
   "icons/icon-180.png",
   "icons/icon-192.png",

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>FujiReceip · Chỉnh màu ảnh kiểu phim</title>
-  <meta name="description" content="FujiReceip: app chỉnh màu ảnh kiểu phim, chạy ngay trên iPad và điện thoại.">
+  <title>FujiReceip · Xem công thức màu từ ảnh Fuji</title>
+  <meta name="description" content="FujiReceip: xem công thức màu (giả lập phim, WB, DR, highlight, shadow...) từ ảnh chụp bằng máy Fujifilm.">
   <meta name="theme-color" content="#141210">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -26,11 +26,10 @@
     <div class="stage" id="stage">
       <div class="empty" id="empty">
         <div class="empty-icon" aria-hidden="true"></div>
-        <p class="empty-title">Chọn một tấm ảnh để bắt đầu</p>
-        <p class="empty-sub">Ảnh được xử lý ngay trên máy của bạn, không gửi đi đâu.</p>
+        <p class="empty-title">Xem công thức màu từ ảnh Fuji</p>
+        <p class="empty-sub">Chọn ảnh JPEG hoặc RAW (.RAF) chụp bằng máy Fujifilm. App sẽ đọc các thông số đã cài trên máy lúc chụp. Ảnh được đọc ngay trên máy của bạn, không gửi đi đâu.</p>
         <div class="empty-actions">
-          <label class="btn primary">Chọn ảnh<input type="file" accept="image/*" id="pick" hidden></label>
-          <label class="btn">Chụp ảnh<input type="file" accept="image/*" capture="environment" id="shoot" hidden></label>
+          <label class="btn primary">Chọn ảnh<input type="file" accept="image/*,.raf,.RAF" id="pick" hidden></label>
         </div>
       </div>
       <canvas id="view" hidden></canvas>
@@ -39,12 +38,20 @@
 
     <section class="panel" id="panel" hidden>
       <nav class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="presets" role="tab">Công thức</button>
+        <button class="tab-btn active" data-tab="info" role="tab">Thông số</button>
+        <button class="tab-btn" data-tab="presets" role="tab">Bộ lọc</button>
         <button class="tab-btn" data-tab="adjust" role="tab">Chỉnh</button>
         <button class="tab-btn" data-tab="effects" role="tab">Hiệu ứng</button>
       </nav>
 
-      <div class="tab" data-panel="presets">
+      <div class="tab" data-panel="info">
+        <div id="recipe"></div>
+        <div class="change-photo">
+          <label class="btn small">Chọn ảnh khác<input type="file" accept="image/*,.raf,.RAF" id="pick3" hidden></label>
+        </div>
+      </div>
+
+      <div class="tab" data-panel="presets" hidden>
         <div class="strip" id="strip"></div>
         <label class="slider">
           <span class="slider-head"><span>Độ mạnh</span><output id="strength-out">100</output></span>
@@ -72,7 +79,7 @@
           <span>Vệt sáng phim</span>
         </label>
         <div class="change-photo">
-          <label class="btn small">Đổi ảnh khác<input type="file" accept="image/*" id="pick2" hidden></label>
+          <label class="btn small">Đổi ảnh khác<input type="file" accept="image/*,.raf,.RAF" id="pick2" hidden></label>
         </div>
       </div>
     </section>
@@ -82,6 +89,7 @@
 
   <footer class="note">FujiReceip · App cá nhân, không liên kết với Fujifilm.</footer>
 
+  <script src="fuji-exif.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

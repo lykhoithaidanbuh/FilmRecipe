@@ -125,6 +125,7 @@ body {
 .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
 .tab-btn {
   flex: 1;
+  white-space: nowrap;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -223,3 +224,59 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
   padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
 }
 body.editing .note { display: none; }
+
+/* ===== Thông số máy (công thức) ===== */
+.recipe-head { margin-bottom: 12px; }
+.recipe-camera { font-size: 1.1rem; font-weight: 700; margin: 0; }
+.recipe-meta { color: var(--muted); font-size: 0.85rem; margin: 2px 0 0; }
+.recipe-film {
+  display: inline-block;
+  margin: 10px 0 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #1a120a;
+  font-weight: 700;
+}
+.recipe-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0;
+  margin: 8px 0 12px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.recipe-list dt, .recipe-list dd {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  font-size: 0.95rem;
+}
+.recipe-list dt { color: var(--muted); padding-right: 16px; }
+.recipe-list dd { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.chip {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+.chip b { color: var(--muted); font-weight: 500; margin-right: 4px; }
+.recipe-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.notice {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.notice p { margin: 0 0 8px; }
+.notice p:last-child { margin: 0; }
+
+/* iPad nằm ngang: bảng bên phải cao hết màn hình, cuộn được */
+@media (min-width: 900px) and (orientation: landscape) {
+  .panel { max-height: none; min-height: 0; overflow-y: auto; }
+  .layout { overflow: hidden; }
+}

@@ -67,7 +67,7 @@ const EXPORT_MAX_PIXELS = 12e6;    // giới hạn kích thước khi lưu (an t
 const state = {
   image: null,
   fileDate: new Date(),
-  preset: 1,
+  preset: 0,
   strength: 1,
   adjust: Object.fromEntries(SLIDERS.map((s) => [s.key, 0])),
   fx: { date: false, border: false, leak: false },
@@ -306,13 +306,21 @@ function buildThumbnails() {
 }
 
 // ===== MỞ ẢNH =====
-function loadFile(file) {
+async function loadFile(file) {
   if (!file) return;
-  const url = URL.createObjectURL(file);
+  let info = null;
+  try {
+    info = FujiExif.readFujiInfo(await file.arrayBuffer());
+  } catch (err) {
+    console.error(err);
+  }
+  // Tệp RAF: hiển thị ảnh JPEG nhúng bên trong
+  const source = info && info.jpeg ? new Blob([info.jpeg], { type: "image/jpeg" }) : file;
+  const url = URL.createObjectURL(source);
   const img = new Image();
   img.onload = () => {
     state.image = img;
-    state.fileDate = file.lastModified ? new Date(file.lastModified) : new Date();
+    state.fileDate = (info && info.dateObj) || (file.lastModified ? new Date(file.lastModified) : new Date());
     $("fx-date-value").value = toDateInput(state.fileDate);
     const scaled = drawScaled(img, PREVIEW_MAX);
     previewSrc.width = scaled.width;
@@ -325,11 +333,83 @@ function loadFile(file) {
     $("panel").hidden = false;
     $("save").disabled = false;
     document.body.classList.add("editing");
+    renderRecipe(info, file.name);
+    showTab("info");
     buildThumbnails();
     render();
   };
-  img.onerror = () => toast("Không mở được ảnh này");
+  img.onerror = () => {
+    if (info && info.hasRecipe) {
+      toast("Không hiển thị được ảnh, nhưng vẫn đọc được thông số");
+    } else {
+      toast("Không mở được tệp này");
+    }
+  };
   img.src = url;
+}
+
+// ===== HIỂN THỊ CÔNG THỨC TỪ MÁY =====
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function renderRecipe(info, fileName) {
+  const box = $("recipe");
+  if (!info || !info.hasExif) {
+    box.innerHTML = `
+      <div class="notice">
+        <p><strong>Ảnh này không còn thông tin máy ảnh.</strong></p>
+        <p>Thông tin thường bị xóa khi ảnh được gửi qua Zalo, Messenger, Facebook, hoặc khi chụp màn hình.</p>
+        <p>Hãy dùng ảnh gốc chuyển thẳng từ máy (qua app của Fujifilm hoặc đầu đọc thẻ nhớ). Nếu chọn từ app Ảnh không được, thử chọn qua mục <b>Chọn tệp</b> (app Tệp).</p>
+      </div>`;
+    return;
+  }
+  if (!info.isFuji) {
+    box.innerHTML = `
+      <div class="notice">
+        <p><strong>Ảnh này không phải chụp bằng máy Fujifilm.</strong></p>
+        <p>Máy chụp: ${escapeHtml(info.camera || "không rõ")}</p>
+      </div>`;
+    return;
+  }
+
+  const film = info.recipe.find(([k]) => k === "Giả lập phim");
+  const rows = info.recipe
+    .filter(([k]) => k !== "Giả lập phim")
+    .map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`)
+    .join("");
+  const chips = info.exposure
+    .map(([k, v]) => `<span class="chip"><b>${escapeHtml(k)}</b>${escapeHtml(v)}</span>`)
+    .join("");
+  const meta = [info.lens, info.date].filter(Boolean).map(escapeHtml).join(" · ");
+
+  box.innerHTML = `
+    <div class="recipe-head">
+      <p class="recipe-camera">📷 ${escapeHtml(info.camera || "Fujifilm")}</p>
+      ${meta ? `<p class="recipe-meta">${meta}</p>` : ""}
+      ${film ? `<span class="recipe-film">${escapeHtml(film[1])}</span>` : ""}
+    </div>
+    ${info.hasRecipe ? `<dl class="recipe-list">${rows}</dl>` : `
+      <div class="notice"><p>Ảnh có thông tin máy nhưng thiếu phần thông số màu của Fuji
+      (có thể đã bị xóa khi chỉnh sửa hoặc chuyển ảnh).</p></div>`}
+    ${chips ? `<div class="chips">${chips}</div>` : ""}
+    ${info.hasRecipe ? `<div class="recipe-actions">
+      <button class="btn small primary" id="copy-recipe">Sao chép công thức</button>
+    </div>` : ""}`;
+
+  const copyBtn = $("copy-recipe");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      const text = FujiExif.recipeToText(info);
+      try {
+        await navigator.clipboard.writeText(text);
+        toast("Đã sao chép công thức");
+      } catch {
+        if (navigator.share) navigator.share({ text }).catch(() => {});
+        else toast("Không sao chép được");
+      }
+    });
+  }
 }
 
 function toDateInput(d) {
@@ -337,7 +417,7 @@ function toDateInput(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-["pick", "shoot", "pick2"].forEach((id) => {
+["pick", "pick2", "pick3"].forEach((id) => {
   $(id).addEventListener("change", (e) => {
     loadFile(e.target.files[0]);
     e.target.value = "";
@@ -393,11 +473,12 @@ function downloadBlob(blob, name) {
 $("save").addEventListener("click", save);
 
 // ===== GIAO DIỆN ĐIỀU KHIỂN =====
+function showTab(name) {
+  document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach((t) => (t.hidden = t.dataset.panel !== name));
+}
 document.querySelectorAll(".tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    document.querySelectorAll(".tab").forEach((t) => (t.hidden = t.dataset.panel !== btn.dataset.tab));
-  });
+  btn.addEventListener("click", () => showTab(btn.dataset.tab));
 });
 
 $("strength").addEventListener("input", (e) => {

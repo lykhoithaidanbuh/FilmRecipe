@@ -19,7 +19,20 @@ Trang web cá nhân trưng bày ảnh chụp và công thức màu (giả lập 
 3. Sau 1–2 phút, trang sẽ có ở `https://lykhoithaidanbuh.github.io/Fujifilm/`.
 
 ## App FujiReceip (thư mục `app/`)
-App chỉnh màu ảnh kiểu phim, chạy ngay trong Safari, không cần cài từ App Store.
+App xem **công thức màu** từ ảnh chụp bằng máy Fujifilm, chạy ngay trong Safari, không cần cài từ App Store.
+
+**Thông số đọc được từ ảnh** (JPEG từ máy, hoặc RAW `.RAF`):
+- Giả lập phim (Provia, Velvia, Astia, Classic Chrome, Classic Neg., Pro Neg., Eterna, Bleach Bypass, Nostalgic Neg., Reala Ace, Acros, Monochrome, Sepia)
+- Grain Effect, Color Chrome Effect, Color Chrome FX Blue
+- White Balance (kể cả Kelvin) và WB Shift
+- Dynamic Range / D-Range Priority, Highlight, Shadow, Color, Sharpness, High ISO NR, Clarity
+- Với ảnh đen trắng: Monochromatic Color (WC, MG)
+- Thông tin chụp: máy, ống kính, ngày giờ, khẩu độ, tốc độ, ISO, bù sáng, tiêu cự
+- Nút **Sao chép công thức** để dán vào ghi chú hoặc chia sẻ
+
+Lưu ý: thông tin trong ảnh sẽ mất nếu ảnh đã gửi qua Zalo, Messenger, Facebook hoặc bị chụp màn hình. Hãy dùng ảnh gốc chuyển thẳng từ máy.
+
+**Chức năng phụ (chỉnh ảnh đơn giản):**
 - 8 công thức màu: Gốc, Chrome Cổ Điển, Âm Bản Xưa, Rực Rỡ, Nắng Vàng, Xanh Mát, Hoài Niệm, Đen Trắng Hạt
 - Chỉnh tay: độ sáng, tương phản, bão hòa, nhiệt độ màu, sắc độ, mờ phim, hạt phim, viền tối
 - Hiệu ứng: dấu ngày tháng, khung viền trắng, vệt sáng phim
