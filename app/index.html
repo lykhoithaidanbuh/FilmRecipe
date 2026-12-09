@@ -39,6 +39,7 @@
     <section class="panel" id="panel" hidden>
       <nav class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="info" role="tab">Thông số</button>
+        <button class="tab-btn" data-tab="frame" role="tab">Khung</button>
         <button class="tab-btn" data-tab="presets" role="tab">Bộ lọc</button>
         <button class="tab-btn" data-tab="adjust" role="tab">Chỉnh</button>
         <button class="tab-btn" data-tab="effects" role="tab">Hiệu ứng</button>
@@ -49,6 +50,42 @@
         <div class="change-photo">
           <label class="btn small">Chọn ảnh khác<input type="file" accept="image/*,.raf,.RAF" id="pick3" hidden></label>
         </div>
+      </div>
+
+      <div class="tab" data-panel="frame" hidden>
+        <div class="frame-strip" id="frame-strip"></div>
+        <div class="field">
+          <span class="field-label">Khổ ảnh</span>
+          <div class="seg">
+            <button class="ratio-btn active" data-ratio="4:5">4:5</button>
+            <button class="ratio-btn" data-ratio="1:1">1:1</button>
+            <button class="ratio-btn" data-ratio="9:16">Story</button>
+            <button class="ratio-btn" data-ratio="original">Gốc</button>
+          </div>
+        </div>
+        <div class="field" id="frame-theme">
+          <span class="field-label">Nền</span>
+          <div class="seg">
+            <button class="theme-btn active" data-theme="light">Sáng</button>
+            <button class="theme-btn" data-theme="dark">Tối</button>
+          </div>
+        </div>
+        <label class="field">
+          <span class="field-label">Tiêu đề</span>
+          <input type="text" id="frame-title" maxlength="80" placeholder="Ví dụ: Chiều Đà Lạt">
+        </label>
+        <label class="field">
+          <span class="field-label">Địa điểm</span>
+          <input type="text" id="frame-location" maxlength="80" placeholder="Ví dụ: Hồ Xuân Hương, Đà Lạt">
+        </label>
+        <label class="field">
+          <span class="field-label">Hashtag</span>
+          <input type="text" id="frame-hashtags" maxlength="120" placeholder="#fujifilm #xt5">
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="frame-signature" checked>
+          <span>Chữ ký FujiReceip</span>
+        </label>
       </div>
 
       <div class="tab" data-panel="presets" hidden>

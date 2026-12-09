@@ -30,6 +30,12 @@ App xem **công thức màu** từ ảnh chụp bằng máy Fujifilm, chạy nga
 - Thông tin chụp: máy, ống kính, ngày giờ, khẩu độ, tốc độ, ISO, bù sáng, tiêu cự
 - Nút **Sao chép công thức** để dán vào ghi chú hoặc chia sẻ
 
+**Tạo ảnh có khung thông số** (tab **Khung**) để đăng Facebook / Instagram:
+- 5 mẫu: Tối giản, Thẻ bên, Lưới ô, Bảng màu (tự lấy 4 màu chủ đạo của ảnh), Cuộn phim
+- Khổ ảnh: 4:5 (Instagram), 1:1, Story 9:16, hoặc theo ảnh gốc; nền Sáng / Tối
+- Tự gõ tiêu đề, địa điểm, hashtag; bật/tắt chữ ký FujiReceip
+- Ảnh lưu ra rộng 2160px
+
 Lưu ý: thông tin trong ảnh sẽ mất nếu ảnh đã gửi qua Zalo, Messenger, Facebook hoặc bị chụp màn hình. Hãy dùng ảnh gốc chuyển thẳng từ máy.
 
 **Chức năng phụ (chỉnh ảnh đơn giản):**

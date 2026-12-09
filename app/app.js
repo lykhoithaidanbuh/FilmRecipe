@@ -72,7 +72,19 @@ const state = {
   adjust: Object.fromEntries(SLIDERS.map((s) => [s.key, 0])),
   fx: { date: false, border: false, leak: false },
   showOriginal: false,
+  info: null,
+  frame: {
+    enabled: false,
+    template: "minimal",
+    ratio: "4:5",
+    theme: "light",
+    text: { title: "", location: "", hashtags: "" },
+    signature: true,
+  },
 };
+
+const FRAME_PREVIEW_WIDTH = 1080;
+const FRAME_EXPORT_WIDTH = 2160;
 
 const $ = (id) => document.getElementById(id);
 const view = $("view");
@@ -216,7 +228,7 @@ function drawEffects(ctx, w, h) {
 }
 
 // Ghép ảnh đã xử lý vào canvas kết quả (có thể thêm khung viền).
-function compose(srcCanvas, original) {
+function compose(srcCanvas, original, plain = false) {
   const w = srcCanvas.width, h = srcCanvas.height;
   const work = document.createElement("canvas");
   work.width = w; work.height = h;
@@ -227,10 +239,10 @@ function compose(srcCanvas, original) {
     const data = wctx.getImageData(0, 0, w, h);
     const grainScale = Math.max(1, Math.round(Math.max(w, h) / PREVIEW_MAX));
     wctx.putImageData(processPixels(data, currentParams(), grainScale), 0, 0);
-    drawEffects(wctx, w, h);
+    if (!plain) drawEffects(wctx, w, h);
   }
 
-  if (!state.fx.border || original) return work;
+  if (!state.fx.border || original || plain) return work;
 
   const pad = Math.round(Math.min(w, h) * 0.045);
   const bottom = pad * 3;
@@ -250,11 +262,27 @@ function compose(srcCanvas, original) {
 
 // ===== HIỂN THỊ =====
 let frame = 0;
+// Ảnh có khung thông số
+function frameCanvas(src, width, photo, template = state.frame.template) {
+  return FujiFrames.render({
+    template,
+    ratio: state.frame.ratio,
+    theme: state.frame.theme,
+    text: state.frame.text,
+    signature: state.frame.signature,
+    width,
+    photo: photo || compose(src, false, true),
+    info: state.info,
+  });
+}
+
 function render() {
   if (!state.image) return;
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
-    const result = compose(previewSrc, state.showOriginal);
+    const result = state.frame.enabled && !state.showOriginal
+      ? frameCanvas(previewSrc, FRAME_PREVIEW_WIDTH)
+      : compose(previewSrc, state.showOriginal, state.frame.enabled);
     view.width = result.width;
     view.height = result.height;
     view.getContext("2d").drawImage(result, 0, 0);
@@ -333,6 +361,7 @@ async function loadFile(file) {
     $("panel").hidden = false;
     $("save").disabled = false;
     document.body.classList.add("editing");
+    state.info = info;
     renderRecipe(info, file.name);
     showTab("info");
     buildThumbnails();
@@ -434,7 +463,7 @@ async function save() {
 
   try {
     const full = drawScaled(state.image, Infinity, EXPORT_MAX_PIXELS);
-    const result = compose(full, false);
+    const result = state.frame.enabled ? frameCanvas(full, FRAME_EXPORT_WIDTH) : compose(full, false);
     const blob = await new Promise((r) => result.toBlob(r, "image/jpeg", 0.92));
     const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
     const name = `FujiReceip_${stamp}.jpg`;
@@ -476,7 +505,67 @@ $("save").addEventListener("click", save);
 function showTab(name) {
   document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab").forEach((t) => (t.hidden = t.dataset.panel !== name));
+  const wasFrame = state.frame.enabled;
+  state.frame.enabled = name === "frame";
+  if (state.frame.enabled) buildFrameOptions();
+  if (wasFrame !== state.frame.enabled) render();
 }
+
+// ===== TAB KHUNG =====
+function buildFrameOptions() {
+  if (!state.image) return;
+  const strip = $("frame-strip");
+  const photo = compose(previewSrc, false, true);
+  const small = drawScaled(photo, 480);
+  strip.innerHTML = "";
+  FujiFrames.TEMPLATES.forEach((tpl) => {
+    const btn = document.createElement("button");
+    btn.className = "frame-option" + (tpl.id === state.frame.template ? " active" : "");
+    btn.dataset.template = tpl.id;
+    const c = frameCanvas(null, 240, small, tpl.id);
+    btn.append(c, tpl.name);
+    btn.addEventListener("click", () => {
+      state.frame.template = tpl.id;
+      strip.querySelectorAll(".frame-option").forEach((b) => b.classList.toggle("active", b === btn));
+      updateThemeVisibility();
+      render();
+    });
+    strip.appendChild(btn);
+  });
+  updateThemeVisibility();
+}
+
+function updateThemeVisibility() {
+  const tpl = FujiFrames.TEMPLATES.find((t) => t.id === state.frame.template);
+  $("frame-theme").hidden = !(tpl && tpl.usesTheme);
+}
+
+function bindSeg(selector, key) {
+  document.querySelectorAll(selector).forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(selector).forEach((b) => b.classList.toggle("active", b === btn));
+      state.frame[key] = btn.dataset[key];
+      buildFrameOptions();
+      render();
+    });
+  });
+}
+bindSeg(".ratio-btn", "ratio");
+bindSeg(".theme-btn", "theme");
+
+let frameTextTimer = 0;
+[["frame-title", "title"], ["frame-location", "location"], ["frame-hashtags", "hashtags"]].forEach(([id, key]) => {
+  $(id).addEventListener("input", (e) => {
+    state.frame.text[key] = e.target.value;
+    clearTimeout(frameTextTimer);
+    frameTextTimer = setTimeout(() => { buildFrameOptions(); render(); }, 200);
+  });
+});
+$("frame-signature").addEventListener("change", (e) => {
+  state.frame.signature = e.target.checked;
+  buildFrameOptions();
+  render();
+});
 document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => showTab(btn.dataset.tab));
 });
