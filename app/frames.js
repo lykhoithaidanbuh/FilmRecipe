@@ -519,24 +519,34 @@
   }
 
   // ===== MẪU 3: LƯỚI Ô =====
-  function drawTile(ctx, x, y, w, h, value, label, u, big) {
+  // Ảnh là phần chính; ô thông số nhỏ gọn, mỗi hàng luôn kín bề ngang
+  function drawTile(ctx, x, y, w, h, value, label, u) {
     ctx.save();
-    roundRectPath(ctx, x, y, w, h, 18 * u);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
+    roundRectPath(ctx, x, y, w, h, Math.min(16 * u, h * 0.25));
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
     ctx.fill();
     ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
     ctx.lineWidth = 1.5 * u;
     ctx.stroke();
     ctx.textAlign = "center";
-    ctx.fillStyle = "#ffffff";
     const cx = x + w / 2;
-    ctx.font = font(700, (big ? 30 : 26) * u);
-    const v = fitLine(ctx, value, w - 16 * u);
-    ctx.fillText(v, cx, y + h * 0.5 + (big ? 4 : 4) * u);
-    ctx.font = font(400, (big ? 17 : 14) * u);
+    ctx.font = font(700, h * 0.32);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(fitLine(ctx, value, w - 12 * u), cx, y + h * 0.52);
+    ctx.font = font(400, h * 0.19);
     ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
-    ctx.fillText(fitLine(ctx, label, w - 12 * u), cx, y + h * 0.5 + (big ? 34 : 28) * u);
+    ctx.fillText(fitLine(ctx, label, w - 10 * u), cx, y + h * 0.82);
     ctx.restore();
+  }
+
+  // Chia n ô thành các hàng đều nhau (tối đa maxPerRow ô một hàng)
+  function splitRows(items, maxPerRow) {
+    if (!items.length) return [];
+    const rows = Math.ceil(items.length / maxPerRow);
+    const per = Math.ceil(items.length / rows);
+    const out = [];
+    for (let i = 0; i < items.length; i += per) out.push(items.slice(i, i + per));
+    return out;
   }
 
   function renderGrid(opts) {
@@ -544,9 +554,9 @@
     const { info, photo } = opts;
     const t = textOf(opts);
     const u = W / 1000;
-    const m = 46 * u, gap = 14 * u;
+    const m = 36 * u, gap = 10 * u;
     const film = filmSim(info);
-    const items = allItems(info);
+    const items = recipeItems(info);
     const wb = items.find((i) => i.label === "White Balance");
     const shift = items.find((i) => i.label === "WB Shift");
     const grain = items.find((i) => i.label === "Grain Effect");
@@ -555,66 +565,76 @@
     if (wb) big.push({ value: wb.value, label: shift ? `WB · ${shift.value}` : "White Balance" });
     if (grain) big.push({ value: grain.value, label: "Grain Effect" });
     const small = items.filter((i) => i !== wb && i !== shift && i !== grain);
-    const cols = 5;
-    const bigH = big.length ? 124 * u : 0;
-    const smallH = 96 * u;
-    const smallRows = Math.ceil(small.length / cols);
-    const tilesH = bigH + (big.length && smallRows ? gap : 0) + smallRows * smallH + Math.max(0, smallRows - 1) * gap;
-    const headerH = 120 * u;
-    const footer = [t.location, t.hashtags].filter(Boolean).join("  ·  ");
-    const footerH = footer ? 46 * u : 0;
-    const chrome = m + headerH + (tilesH ? gap * 2 + tilesH : 0) + footerH + m;
+    const rows = [];
+    if (big.length) rows.push({ h: 78 * u, items: big });
+    for (const r of splitRows(small.map((i) => ({ value: i.value, label: shortLabel(i.label), raw: i.label })), 6)) {
+      rows.push({ h: 62 * u, items: r });
+    }
+    const tilesH = rows.reduce((sum, r) => sum + r.h, 0) + Math.max(0, rows.length - 1) * gap;
 
+    const headerH = 92 * u;
+    const photoGap = 18 * u;
+    const footer = [t.location, t.hashtags].filter(Boolean).join("  ·  ");
+    const footerH = footer ? 40 * u : 0;
+    const chrome = m * 2 + headerH + (tilesH ? photoGap + tilesH : 0) + footerH;
     const H = opts.ratio === "original"
       ? Math.round(chrome + ((W - m * 2) * photo.height) / photo.width)
       : frameHeight(opts.ratio, W, photo, 0);
+
     const c = makeCanvas(W, H);
     const ctx = c.getContext("2d");
     drawBlurredBackground(ctx, photo, W, H, 0.3);
 
+    // Ảnh lớn nhất có thể; cả cụm nội dung canh giữa theo chiều dọc
+    const size = photoSize(photo, W - m * 2, Math.max(H - chrome, 100 * u));
+    const contentH = headerH + size.h + (tilesH ? photoGap + tilesH : 0) + footerH;
+    let y = Math.max(m, (H - contentH) / 2);
+
     // Tiêu đề
+    const sigW = opts.signature ? 170 * u : 0;
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffffff";
-    ctx.font = font(800, 46 * u);
-    const sigW = opts.signature ? 190 * u : 0;
-    const head = t.title || film || "Film Recipe";
-    ctx.fillText(fitLine(ctx, head, W - m * 2 - sigW), m, m + 50 * u);
-    ctx.font = font(400, 22 * u);
+    ctx.font = font(800, 40 * u);
+    ctx.fillText(fitLine(ctx, t.title || film || "Film Recipe", W - m * 2 - sigW), m, y + 40 * u);
+    const iso = exposureValue(info, "ISO");
+    const ev = exposureValue(info, "Bù sáng");
+    const subHead = [cameraModel(info), dateText(info), iso && `ISO ${iso}`, ev && ev.replace(/\s*EV$/, "") + " EV"]
+      .filter(Boolean).join(" · ") || "Film Recipe";
+    ctx.font = font(400, 19 * u);
     ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
-    const subHead = ["Film Recipe", cameraModel(info), dateText(info)].filter(Boolean).join(" · ");
-    ctx.fillText(fitLine(ctx, subHead, W - m * 2 - sigW), m, m + 88 * u);
+    ctx.fillText(fitLine(ctx, subHead, W - m * 2 - sigW), m, y + 72 * u);
     if (opts.signature) {
       ctx.textAlign = "right";
+      ctx.font = font(800, 24 * u);
       ctx.fillStyle = "#ffffff";
-      ctx.font = font(800, 28 * u);
-      ctx.fillText("FUJI", W - m, m + 38 * u);
+      ctx.fillText("FUJI", W - m, y + 32 * u);
       ctx.fillStyle = "#e8913a";
-      ctx.fillText("RECEIP", W - m, m + 70 * u);
+      ctx.fillText("RECEIP", W - m, y + 60 * u);
     }
+    y += headerH;
 
     // Ảnh
-    const area = { x: m, y: m + headerH, w: W - m * 2, h: H - chrome };
-    const box = fitContain(photo.width, photo.height, area.x, area.y, area.w, area.h);
-    drawPhoto(ctx, photo, box, 26 * u);
+    const box = { x: (W - size.w) / 2, y, w: size.w, h: size.h };
+    drawPhoto(ctx, photo, box, 22 * u);
+    y += size.h + (tilesH ? photoGap : 0);
 
-    // Ô thông số (ngay dưới ảnh)
-    let y = box.y + box.h + gap * 2;
-    if (big.length) {
-      const w = (W - m * 2 - gap * (big.length - 1)) / big.length;
-      big.forEach((b, i) => drawTile(ctx, m + i * (w + gap), y, w, bigH, b.value, b.label, u, true));
-      y += bigH + gap;
+    // Ô thông số: mỗi hàng chia đều bề ngang
+    const rowsInfo = [];
+    for (const row of rows) {
+      const n = row.items.length;
+      const tw = (W - m * 2 - gap * (n - 1)) / n;
+      row.items.forEach((it, i) => drawTile(ctx, m + i * (tw + gap), y, tw, row.h, it.value, it.label, u));
+      rowsInfo.push({ left: m, right: m + n * tw + (n - 1) * gap });
+      y += row.h + gap;
     }
-    const sw = (W - m * 2 - gap * (cols - 1)) / cols;
-    small.forEach((it, i) => {
-      const row = Math.floor(i / cols), col = i % cols;
-      drawTile(ctx, m + col * (sw + gap), y + row * (smallH + gap), sw, smallH, it.value, shortLabel(it.label), u, false);
-    });
+
     if (footer) {
       ctx.textAlign = "center";
-      ctx.font = font(400, 20 * u);
+      ctx.font = font(400, 19 * u);
       ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-      ctx.fillText(fitLine(ctx, footer, W - m * 2), W / 2, H - m - 8 * u);
+      ctx.fillText(fitLine(ctx, footer, W - m * 2), W / 2, y - gap + 30 * u);
     }
+    FujiFrames._lastLayout = { photo: box, rows: rowsInfo, labels: small.map((i) => i.label) };
     return c;
   }
 
