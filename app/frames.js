@@ -328,7 +328,511 @@
     return c;
   }
 
-  const RENDERERS = { minimal: renderMinimal };
+  // ===== DÒNG CHỮ CHẢY (cho các đoạn "NHÃN: giá trị") =====
+  // atoms: [{parts: [{text, font, color}]}]; mỗi atom không bị ngắt giữa chừng
+  function layoutAtoms(ctx, atoms, maxWidth, gap) {
+    const lines = [];
+    let line = [], lineW = 0;
+    for (const atom of atoms) {
+      let w = 0;
+      for (const part of atom.parts) { ctx.font = part.font; part.w = ctx.measureText(part.text).width; w += part.w; }
+      atom.w = Math.min(w, maxWidth);
+      atom.scale = w > maxWidth ? maxWidth / w : 1;
+      const need = line.length ? gap + atom.w : atom.w;
+      if (line.length && lineW + need > maxWidth) { lines.push(line); line = []; lineW = 0; }
+      lineW += line.length ? gap + atom.w : atom.w;
+      line.push(atom);
+    }
+    if (line.length) lines.push(line);
+    return lines;
+  }
+
+  function drawAtomLines(ctx, lines, x, y, lineH, gap) {
+    ctx.save();
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    lines.forEach((line, li) => {
+      let dx = x;
+      for (const atom of line) {
+        ctx.save();
+        ctx.translate(dx, y + li * lineH);
+        ctx.scale(atom.scale, 1);
+        let px = 0;
+        for (const part of atom.parts) {
+          ctx.font = part.font;
+          ctx.fillStyle = part.color;
+          ctx.fillText(part.text, px, 0);
+          px += part.w;
+        }
+        ctx.restore();
+        dx += atom.w + gap;
+      }
+    });
+    ctx.restore();
+  }
+
+  // Mục công thức + ISO + bù sáng (để hiện đầy đủ trong khung)
+  function allItems(info) {
+    const items = recipeItems(info);
+    const iso = exposureValue(info, "ISO");
+    const ev = exposureValue(info, "Bù sáng");
+    if (iso) items.push({ label: "ISO", value: iso });
+    if (ev) items.push({ label: "Exposure", value: ev.replace(/\s*EV$/, "") + " EV" });
+    return items;
+  }
+
+  // Kích thước ảnh lớn nhất trong ô (rộng tối đa maxW, cao tối đa maxH)
+  function photoSize(photo, maxW, maxH) {
+    const s = Math.min(maxW / photo.width, maxH / photo.height);
+    return { w: photo.width * s, h: photo.height * s };
+  }
+
+  // ===== MẪU 2: THẺ BÊN =====
+  function renderSide(opts) {
+    const W = opts.width;
+    const { info, photo } = opts;
+    const t = textOf(opts);
+    const u = W / 1000;
+    const m = 50 * u, p = 26 * u, barH = 124 * u, barGap = 28 * u;
+    const film = filmSim(info);
+    const items = allItems(info);
+    const list = film ? [{ label: "Film Simulation", value: film }, ...items] : items;
+    // Ảnh ngang hoặc khổ story: xếp thông số dưới ảnh; ảnh dọc: cột thông số bên phải
+    const stacked = opts.ratio === "9:16" || photo.width > photo.height * 1.1;
+    const gridCols = opts.ratio === "9:16" ? 2 : 3;
+    const colW = list.length && !stacked ? 300 * u : 0;
+    const hasBar = !!(t.title || t.hashtags || cameraModel(info) || opts.signature);
+
+    let H;
+    const chromeV = m * 2 + (hasBar ? barH + barGap : 0) + p * 2;
+    if (opts.ratio === "original") {
+      const photoW = W - m * 2 - p * 2 - (colW ? colW + p : 0);
+      const extra = stacked ? Math.ceil(list.length / gridCols) * 74 * u + p : 0;
+      H = Math.max(chromeV + (photoW * photo.height) / photo.width + extra, chromeV + (stacked ? 0 : list.length * 50 * u));
+    } else {
+      H = frameHeight(opts.ratio, W, photo, 0);
+    }
+    H = Math.round(H);
+
+    const c = makeCanvas(W, H);
+    const ctx = c.getContext("2d");
+    drawBlurredBackground(ctx, photo, W, H, 0.38);
+
+    // Thẻ chính
+    const card = { x: m, y: m, w: W - m * 2, h: H - m * 2 - (hasBar ? barH + barGap : 0) };
+    ctx.save();
+    roundRectPath(ctx, card.x, card.y, card.w, card.h, 36 * u);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.lineWidth = 2 * u;
+    ctx.stroke();
+    ctx.restore();
+
+    const inner = { x: card.x + p, y: card.y + p, w: card.w - p * 2, h: card.h - p * 2 };
+    const labelColor = "rgba(255, 255, 255, 0.62)";
+
+    if (!stacked) {
+      const photoArea = { x: inner.x, y: inner.y, w: inner.w - (colW ? colW + p : 0), h: inner.h };
+      drawPhoto(ctx, photo, fitContain(photo.width, photo.height, photoArea.x, photoArea.y, photoArea.w, photoArea.h), 22 * u);
+      if (list.length) {
+        const x = photoArea.x + photoArea.w + p;
+        const rowH = Math.min(66 * u, inner.h / list.length);
+        const k = rowH / (66 * u);
+        let y = inner.y + (inner.h - rowH * list.length) / 2;
+        for (const it of list) {
+          ctx.textAlign = "left";
+          ctx.font = font(400, 18 * u * Math.max(k, 0.75));
+          ctx.fillStyle = labelColor;
+          ctx.fillText(fitLine(ctx, it.label, colW), x, y + 22 * u * k);
+          ctx.font = font(650, 25 * u * Math.max(k, 0.75));
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(fitLine(ctx, it.value, colW), x, y + 52 * u * k);
+          y += rowH;
+        }
+      }
+    } else {
+      const cols = gridCols, cellH = 74 * u;
+      const rows = Math.ceil(list.length / cols);
+      const gridH = rows * cellH;
+      const photoArea = { x: inner.x, y: inner.y, w: inner.w, h: inner.h - (rows ? gridH + p : 0) };
+      drawPhoto(ctx, photo, fitContain(photo.width, photo.height, photoArea.x, photoArea.y, photoArea.w, photoArea.h), 22 * u);
+      const cellW = inner.w / cols;
+      list.forEach((it, i) => {
+        const x = inner.x + (i % cols) * cellW + 8 * u;
+        const y = photoArea.y + photoArea.h + p + Math.floor(i / cols) * cellH;
+        ctx.textAlign = "left";
+        ctx.font = font(400, 19 * u);
+        ctx.fillStyle = labelColor;
+        ctx.fillText(fitLine(ctx, it.label, cellW - 16 * u), x, y + 24 * u);
+        ctx.font = font(650, 27 * u);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(fitLine(ctx, it.value, cellW - 16 * u), x, y + 56 * u);
+      });
+    }
+
+    // Dải dưới: tiêu đề + hashtag
+    if (hasBar) {
+      const bar = { x: m, y: H - m - barH, w: W - m * 2, h: barH };
+      ctx.save();
+      roundRectPath(ctx, bar.x, bar.y, bar.w, bar.h, barH / 2);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 2 * u;
+      ctx.stroke();
+      ctx.restore();
+      const tx = bar.x + 44 * u;
+      const textW = bar.w - 88 * u - (opts.signature ? 150 * u : 0);
+      const sub = [t.hashtags, t.location].filter(Boolean).join("  ·  ") ||
+        [cameraModel(info), dateText(info)].filter(Boolean).join("  ·  ");
+      const mainText = t.title || cameraModel(info) || "";
+      ctx.textAlign = "left";
+      if (mainText) {
+        ctx.font = font(700, 32 * u);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(fitLine(ctx, mainText, textW), tx, bar.y + (sub && mainText !== sub ? 56 : 74) * u);
+      }
+      if (sub && sub !== mainText) {
+        ctx.font = font(400, 20 * u);
+        ctx.fillStyle = labelColor;
+        ctx.fillText(fitLine(ctx, sub, textW), tx, bar.y + 90 * u);
+      }
+      if (opts.signature) {
+        const cx = bar.x + bar.w - 70 * u, cy = bar.y + bar.h / 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 44 * u, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = font(800, 17 * u);
+        ctx.fillText("FUJI", cx, cy - 2 * u);
+        ctx.font = font(600, 13 * u);
+        ctx.fillStyle = "#e8913a";
+        ctx.fillText("RECEIP", cx, cy + 16 * u);
+      }
+    }
+    return c;
+  }
+
+  // ===== MẪU 3: LƯỚI Ô =====
+  function drawTile(ctx, x, y, w, h, value, label, u, big) {
+    ctx.save();
+    roundRectPath(ctx, x, y, w, h, 18 * u);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.lineWidth = 1.5 * u;
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+    const cx = x + w / 2;
+    ctx.font = font(700, (big ? 30 : 26) * u);
+    const v = fitLine(ctx, value, w - 16 * u);
+    ctx.fillText(v, cx, y + h * 0.5 + (big ? 4 : 4) * u);
+    ctx.font = font(400, (big ? 17 : 14) * u);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.fillText(fitLine(ctx, label, w - 12 * u), cx, y + h * 0.5 + (big ? 34 : 28) * u);
+    ctx.restore();
+  }
+
+  function renderGrid(opts) {
+    const W = opts.width;
+    const { info, photo } = opts;
+    const t = textOf(opts);
+    const u = W / 1000;
+    const m = 46 * u, gap = 14 * u;
+    const film = filmSim(info);
+    const items = allItems(info);
+    const wb = items.find((i) => i.label === "White Balance");
+    const shift = items.find((i) => i.label === "WB Shift");
+    const grain = items.find((i) => i.label === "Grain Effect");
+    const big = [];
+    if (film) big.push({ value: film, label: "Film Simulation" });
+    if (wb) big.push({ value: wb.value, label: shift ? `WB · ${shift.value}` : "White Balance" });
+    if (grain) big.push({ value: grain.value, label: "Grain Effect" });
+    const small = items.filter((i) => i !== wb && i !== shift && i !== grain);
+    const cols = 5;
+    const bigH = big.length ? 124 * u : 0;
+    const smallH = 96 * u;
+    const smallRows = Math.ceil(small.length / cols);
+    const tilesH = bigH + (big.length && smallRows ? gap : 0) + smallRows * smallH + Math.max(0, smallRows - 1) * gap;
+    const headerH = 120 * u;
+    const footer = [t.location, t.hashtags].filter(Boolean).join("  ·  ");
+    const footerH = footer ? 46 * u : 0;
+    const chrome = m + headerH + (tilesH ? gap * 2 + tilesH : 0) + footerH + m;
+
+    const H = opts.ratio === "original"
+      ? Math.round(chrome + ((W - m * 2) * photo.height) / photo.width)
+      : frameHeight(opts.ratio, W, photo, 0);
+    const c = makeCanvas(W, H);
+    const ctx = c.getContext("2d");
+    drawBlurredBackground(ctx, photo, W, H, 0.3);
+
+    // Tiêu đề
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = font(800, 46 * u);
+    const sigW = opts.signature ? 190 * u : 0;
+    const head = t.title || film || "Film Recipe";
+    ctx.fillText(fitLine(ctx, head, W - m * 2 - sigW), m, m + 50 * u);
+    ctx.font = font(400, 22 * u);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+    const subHead = ["Film Recipe", cameraModel(info), dateText(info)].filter(Boolean).join(" · ");
+    ctx.fillText(fitLine(ctx, subHead, W - m * 2 - sigW), m, m + 88 * u);
+    if (opts.signature) {
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = font(800, 28 * u);
+      ctx.fillText("FUJI", W - m, m + 38 * u);
+      ctx.fillStyle = "#e8913a";
+      ctx.fillText("RECEIP", W - m, m + 70 * u);
+    }
+
+    // Ảnh
+    const area = { x: m, y: m + headerH, w: W - m * 2, h: H - chrome };
+    const box = fitContain(photo.width, photo.height, area.x, area.y, area.w, area.h);
+    drawPhoto(ctx, photo, box, 26 * u);
+
+    // Ô thông số (ngay dưới ảnh)
+    let y = box.y + box.h + gap * 2;
+    if (big.length) {
+      const w = (W - m * 2 - gap * (big.length - 1)) / big.length;
+      big.forEach((b, i) => drawTile(ctx, m + i * (w + gap), y, w, bigH, b.value, b.label, u, true));
+      y += bigH + gap;
+    }
+    const sw = (W - m * 2 - gap * (cols - 1)) / cols;
+    small.forEach((it, i) => {
+      const row = Math.floor(i / cols), col = i % cols;
+      drawTile(ctx, m + col * (sw + gap), y + row * (smallH + gap), sw, smallH, it.value, shortLabel(it.label), u, false);
+    });
+    if (footer) {
+      ctx.textAlign = "center";
+      ctx.font = font(400, 20 * u);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.fillText(fitLine(ctx, footer, W - m * 2), W / 2, H - m - 8 * u);
+    }
+    return c;
+  }
+
+  // ===== MẪU 4: BẢNG MÀU =====
+  function renderPalette(opts) {
+    const W = opts.width;
+    const th = THEMES[opts.theme] || THEMES.light;
+    const panelBg = opts.theme === "dark" ? "#141413" : "#ffffff";
+    const { info, photo } = opts;
+    const t = textOf(opts);
+    const u = W / 1000;
+    const m = 52 * u;
+    const innerW = W - m * 2;
+    const film = filmSim(info);
+    const items = allItems(info);
+    const colors = extractPalette(photo, 4);
+
+    const probe = makeCanvas(1, 1).getContext("2d");
+    const atoms = items.map((it) => ({
+      parts: [
+        { text: it.label.toUpperCase() + ": ", font: font(700, 17 * u), color: th.ink },
+        { text: it.value, font: font(400, 17 * u), color: th.muted },
+      ],
+    }));
+    const flowGap = 16 * u, lineH = 30 * u;
+    const flow = layoutAtoms(probe, atoms, innerW, flowGap);
+    const meta = [dateText(info), t.location, t.hashtags].filter(Boolean).join("  ·  ");
+
+    const titleH = 74 * u;
+    const filmH = film || cameraModel(info) ? 62 * u : 0;
+    const flowH = flow.length ? flow.length * lineH + 18 * u : 0;
+    const metaH = meta || opts.signature ? 56 * u : 0;
+    const panelH = 36 * u + titleH + filmH + flowH + metaH + 24 * u;
+
+    const H = opts.ratio === "original"
+      ? Math.round((W * photo.height) / photo.width + panelH)
+      : frameHeight(opts.ratio, W, photo, 0);
+    const size = photoSize(photo, W, Math.max(H - panelH, 100 * u));
+    const blockH = size.h + panelH;
+    const top = Math.max(0, (H - blockH) / 2);
+
+    const c = makeCanvas(W, H);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = th.bg;
+    ctx.fillRect(0, 0, W, H);
+    // Ảnh tràn ngang (nếu ảnh dọc quá cao thì thu lại, canh giữa)
+    ctx.fillStyle = panelBg;
+    ctx.fillRect(0, top, W, blockH);
+    drawPhoto(ctx, photo, { x: (W - size.w) / 2, y: top, w: size.w, h: size.h });
+
+    let y = top + size.h + 36 * u;
+    // Tiêu đề + chấm màu
+    const dotR = 22 * u, dotGap = 16 * u;
+    const dotsW = colors.length * dotR * 2 + (colors.length - 1) * dotGap;
+    ctx.textAlign = "left";
+    ctx.font = font(800, 38 * u);
+    ctx.fillStyle = th.ink;
+    ctx.fillText(fitLine(ctx, t.title || film || cameraModel(info) || "Film Recipe", innerW - dotsW - 30 * u), m, y + 40 * u);
+    colors.forEach((col, i) => {
+      ctx.beginPath();
+      ctx.arc(W - m - dotsW + dotR + i * (dotR * 2 + dotGap), y + 26 * u, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.strokeStyle = th.line;
+      ctx.lineWidth = 1.5 * u;
+      ctx.stroke();
+    });
+    y += titleH;
+
+    if (filmH) {
+      ctx.strokeStyle = th.line;
+      ctx.lineWidth = 2 * u;
+      ctx.beginPath(); ctx.moveTo(m, y); ctx.lineTo(W - m, y); ctx.stroke();
+      ctx.font = font(800, 27 * u);
+      ctx.fillStyle = th.ink;
+      ctx.textAlign = "left";
+      const modelText = cameraModel(info) || "";
+      ctx.font = font(500, 19 * u);
+      const modelW = modelText ? ctx.measureText(modelText).width : 0;
+      ctx.font = font(800, 27 * u);
+      if (film) ctx.fillText(fitLine(ctx, film.toUpperCase(), innerW - modelW - 20 * u), m, y + 42 * u);
+      if (modelText) {
+        ctx.textAlign = "right";
+        ctx.font = font(500, 19 * u);
+        ctx.fillStyle = th.muted;
+        ctx.fillText(modelText, W - m, y + 40 * u);
+      }
+      y += filmH;
+      ctx.beginPath(); ctx.moveTo(m, y); ctx.lineTo(W - m, y); ctx.stroke();
+    }
+
+    if (flow.length) {
+      drawAtomLines(ctx, flow, m, y + 36 * u, lineH, flowGap);
+      y += flowH;
+    }
+
+    if (metaH) {
+      ctx.textAlign = "left";
+      ctx.font = font(400, 18 * u);
+      ctx.fillStyle = th.muted;
+      ctx.fillText(fitLine(ctx, meta, innerW - (opts.signature ? 160 * u : 0)), m, y + 36 * u);
+      if (opts.signature) drawSignature(ctx, W - m, y + 36 * u, 17 * u, th.muted);
+    }
+    return c;
+  }
+
+  // ===== MẪU 5: CUỘN PHIM =====
+  function renderFilm(opts) {
+    const W = opts.width;
+    const dark = opts.theme === "dark";
+    const bg = dark ? "#0b0b0b" : "#ece6db";
+    const ink = dark ? "#efe9df" : "#1d1a16";
+    const muted = dark ? "#8f8a82" : "#7a7268";
+    const strip = "#17130f";
+    const hole = dark ? "#3a3530" : "#ece6db";
+    const orange = "#f0913a";
+    const { info, photo } = opts;
+    const t = textOf(opts);
+    const u = W / 1000;
+    const m = 50 * u;
+    const film = filmSim(info);
+    const items = allItems(info);
+    const iso = exposureValue(info, "ISO");
+    const dr = items.find((i) => i.label === "Dynamic Range" || i.label === "D-Range Priority");
+
+    // Phần chữ bên dưới dải phim
+    const probe = makeCanvas(1, 1).getContext("2d");
+    probe.font = font(700, 34 * u);
+    const titleLines = wrapText(probe, t.title, W - m * 2, 2);
+    const meta = [dateText(info), t.location].filter(Boolean).join("  ·  ");
+    const rows = Math.ceil(items.length / 2);
+    const listH = rows * 34 * u;
+    probe.font = font(400, 19 * u);
+    const tagLines = wrapText(probe, t.hashtags, W - m * 2, 2);
+    const infoH = (titleLines.length ? titleLines.length * 44 * u + 6 * u : 0) +
+      (meta ? 36 * u : 0) + (listH ? listH + 24 * u : 0) + tagLines.length * 28 * u + (opts.signature ? 30 * u : 0) + 20 * u;
+
+    const holesH = 54 * u, edgeH = 40 * u, sideM = 34 * u;
+    const stripChrome = holesH * 2 + edgeH * 2;
+    const H = opts.ratio === "original"
+      ? Math.round(stripChrome + ((W - sideM * 2) * photo.height) / photo.width + infoH + m * 2 + 30 * u)
+      : frameHeight(opts.ratio, W, photo, 0);
+    const size = photoSize(photo, W - sideM * 2, Math.max(H - stripChrome - infoH - m * 2 - 30 * u, 100 * u));
+    const stripH = stripChrome + size.h;
+    const blockH = stripH + 30 * u + infoH;
+    const top = Math.max(m, (H - blockH) / 2);
+
+    const c = makeCanvas(W, H);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Dải phim
+    ctx.fillStyle = strip;
+    ctx.fillRect(0, top, W, stripH);
+    const holeW = 30 * u, holeH = 22 * u, holeStep = 62 * u;
+    ctx.fillStyle = hole;
+    for (let x = 18 * u; x < W; x += holeStep) {
+      roundRectPath(ctx, x, top + (holesH - holeH) / 2, holeW, holeH, 5 * u); ctx.fill();
+      roundRectPath(ctx, x, top + stripH - (holesH + holeH) / 2, holeW, holeH, 5 * u); ctx.fill();
+    }
+    const px = (W - size.w) / 2;
+    const py = top + holesH + edgeH;
+    drawPhoto(ctx, photo, { x: px, y: py, w: size.w, h: size.h });
+
+    // Chữ cam dọc mép phim
+    ctx.font = font(700, 19 * u, MONO);
+    ctx.fillStyle = orange;
+    ctx.textAlign = "left";
+    const edgeTop = ["FUJIRECEIP", film && film.toUpperCase(), dr && dr.value, iso && `ISO ${iso}`].filter(Boolean).join("  ▸  ");
+    ctx.fillText(fitLine(ctx, edgeTop, W - sideM * 2), sideM, top + holesH + edgeH * 0.68);
+    ctx.textAlign = "right";
+    ctx.fillText(dateText(info) || "", W - sideM, top + holesH + edgeH + size.h + edgeH * 0.68);
+    ctx.textAlign = "left";
+    ctx.fillText("▸ 24A", sideM, top + holesH + edgeH + size.h + edgeH * 0.68);
+
+    // Thông tin dưới dải phim
+    let y = top + stripH + 30 * u;
+    ctx.textAlign = "left";
+    if (titleLines.length) {
+      ctx.font = font(700, 34 * u);
+      ctx.fillStyle = ink;
+      titleLines.forEach((line, i) => ctx.fillText(line, m, y + 36 * u + i * 44 * u));
+      y += titleLines.length * 44 * u + 6 * u;
+    }
+    if (meta) {
+      ctx.font = font(400, 20 * u);
+      ctx.fillStyle = muted;
+      ctx.fillText(fitLine(ctx, meta, W - m * 2), m, y + 26 * u);
+      y += 36 * u;
+    }
+    if (listH) {
+      y += 14 * u;
+      const colW = (W - m * 2) / 2;
+      items.forEach((it, i) => {
+        const x = m + (i % 2) * colW;
+        const yy = y + Math.floor(i / 2) * 34 * u + 22 * u;
+        ctx.font = font(400, 18 * u, MONO);
+        ctx.fillStyle = muted;
+        const label = shortLabel(it.label).toUpperCase();
+        ctx.fillText(label, x, yy);
+        ctx.font = font(700, 19 * u, MONO);
+        ctx.fillStyle = ink;
+        ctx.fillText(fitLine(ctx, it.value, colW - 190 * u), x + 180 * u, yy);
+      });
+      y += listH + 10 * u;
+    }
+    if (tagLines.length) {
+      ctx.font = font(400, 19 * u);
+      ctx.fillStyle = muted;
+      tagLines.forEach((line, i) => ctx.fillText(line, m, y + 24 * u + i * 28 * u));
+      y += tagLines.length * 28 * u;
+    }
+    if (opts.signature) drawSignature(ctx, W - m, Math.min(H - 20 * u, y + 34 * u), 16 * u, muted);
+    return c;
+  }
+
+  const RENDERERS = { minimal: renderMinimal, side: renderSide, grid: renderGrid, palette: renderPalette, film: renderFilm };
 
   function render(opts) {
     const o = {
